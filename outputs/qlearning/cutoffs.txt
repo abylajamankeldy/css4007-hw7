@@ -1,0 +1,2 @@
+Games stopped by the 100-action safety limit: 0
+Evaluation cut-offs are in evaluation.csv (column Cut-offs).

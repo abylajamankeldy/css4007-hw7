@@ -1,0 +1,77 @@
+HW7 Part C — replay of the supplied paper histories
+gamma = 1.0, alpha = 0.1, tables start at 0, END has continuation 0
+States: A = (18, 6, 0), B = (20, 6, 0), C = (17, 6, 1), D = (17, 6, 0), E = (21, 6, 0)
+Fixed policy: hit below 20, stick at 20 or 21 -> A: hit, B: stick, C: hit, D: hit, E: stick
+
+=== 1) Model-based learning ===
+Counts and learned model (observed (s, a, s') triples):
+  (A, hit  ) -> B    count 2/3  T = 0.666667  mean R = +0.000000
+  (A, hit  ) -> END  count 1/3  T = 0.333333  mean R = -1.000000
+  (B, stick) -> END  count 2/2  T = 1.000000  mean R = +0.000000
+  (C, hit  ) -> D    count 1/1  T = 1.000000  mean R = +0.000000
+  (D, hit  ) -> E    count 1/1  T = 1.000000  mean R = +0.000000
+  (E, stick) -> END  count 1/1  T = 1.000000  mean R = +0.000000
+Unobserved pairs (no estimate): (A, stick), (B, hit), (C, stick), (D, stick), (E, hit)
+  V1: A = -0.333333  B = +0.000000  C = +0.000000  D = +0.000000  E = +0.000000
+  V2: A = -0.333333  B = +0.000000  C = +0.000000  D = +0.000000  E = +0.000000
+
+=== 2) Direct evaluation (every-visit Monte Carlo), one pass ===
+  game 1: A return +1, B return +1
+  game 2: A return -1
+  game 3: C return +0, D return +0, E return +0
+  game 4: A return -1, B return -1
+  A: returns sum -1, n = 3, average = -0.333333
+  B: returns sum +0, n = 2, average = +0.000000
+  C: returns sum +0, n = 1, average = +0.000000
+  D: returns sum +0, n = 1, average = +0.000000
+  E: returns sum +0, n = 1, average = +0.000000
+
+=== 3) TD(0), two passes over games 1-4, values kept between games ===
+  pass 1:   transition      old        r     V(s')     target      new
+    game 1  A -> B     +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 1  B -> END   +0.00000  +1   +0.00000  +1.00000  +0.10000
+    game 2  A -> END   +0.00000  -1   +0.00000  -1.00000  -0.10000
+    game 3  C -> D     +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  D -> E     +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  E -> END   +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 4  A -> B     -0.10000  +0   +0.10000  +0.10000  -0.08000
+    game 4  B -> END   +0.10000  -1   +0.00000  -1.00000  -0.01000
+  after pass 1: A = -0.08000  B = -0.01000  C = +0.00000  D = +0.00000  E = +0.00000
+  pass 2:   transition      old        r     V(s')     target      new
+    game 1  A -> B     -0.08000  +0   -0.01000  -0.01000  -0.07300
+    game 1  B -> END   -0.01000  +1   +0.00000  +1.00000  +0.09100
+    game 2  A -> END   -0.07300  -1   +0.00000  -1.00000  -0.16570
+    game 3  C -> D     +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  D -> E     +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  E -> END   +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 4  A -> B     -0.16570  +0   +0.09100  +0.09100  -0.14003
+    game 4  B -> END   +0.09100  -1   +0.00000  -1.00000  -0.01810
+  after pass 2: A = -0.14003  B = -0.01810  C = +0.00000  D = +0.00000  E = +0.00000
+
+=== 4) Q-learning, fresh zero table, two passes, max over stick AND hit ===
+  pass 1:   pair            old        r     maxQ(s')   target      new
+    game 1  Q(A,hit  )  +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 1  Q(B,stick)  +0.00000  +1   +0.00000  +1.00000  +0.10000
+    game 2  Q(A,hit  )  +0.00000  -1   +0.00000  -1.00000  -0.10000
+    game 3  Q(C,hit  )  +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  Q(D,hit  )  +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  Q(E,stick)  +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 4  Q(A,hit  )  -0.10000  +0   +0.10000  +0.10000  -0.08000
+    game 4  Q(B,stick)  +0.10000  -1   +0.00000  -1.00000  -0.01000
+  pass 2:   pair            old        r     maxQ(s')   target      new
+    game 1  Q(A,hit  )  -0.08000  +0   +0.00000  +0.00000  -0.07200
+    game 1  Q(B,stick)  -0.01000  +1   +0.00000  +1.00000  +0.09100
+    game 2  Q(A,hit  )  -0.07200  -1   +0.00000  -1.00000  -0.16480
+    game 3  Q(C,hit  )  +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  Q(D,hit  )  +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 3  Q(E,stick)  +0.00000  +0   +0.00000  +0.00000  +0.00000
+    game 4  Q(A,hit  )  -0.16480  +0   +0.09100  +0.09100  -0.13922
+    game 4  Q(B,stick)  +0.09100  -1   +0.00000  -1.00000  -0.01810
+  final Q-table:      stick        hit     greedy
+    A:  +0.00000  -0.13922   stick  (untried: stick)
+    B:  -0.01810  +0.00000   hit    (untried: hit)
+    C:  +0.00000  +0.00000   tie    (untried: stick)
+    D:  +0.00000  +0.00000   tie    (untried: stick)
+    E:  +0.00000  +0.00000   tie    (untried: hit)
+
+Paper vs program: 92 values compared, largest |difference| = 2.78e-17
